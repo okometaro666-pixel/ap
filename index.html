@@ -71,6 +71,7 @@ main .buy{margin-top:12px}
 .board .star{position:fixed;top:-40px;font-style:normal;pointer-events:none;animation:fall 3.5s linear infinite}
 @keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
 .game p{white-space:pre-line}
+.game>.retry{width:min(92vw,360px);flex:none;font:inherit;font-size:18px;padding:14px 8px;background:var(--g);color:var(--k);border:0;box-shadow:5px 5px 0 var(--p);cursor:pointer}
 .board.party .prize{animation:arrive 1.6s ease-out both}
 @keyframes arrive{from{transform:scale(.1) rotate(-200deg);opacity:0}}
 .board .star.burst{left:50%;top:45%;animation:burst 1.8s ease-out both}
@@ -184,9 +185,9 @@ let timers=[],inMenu=true;
 const cleared=new Set();
 const later=(f,ms)=>timers.push(setTimeout(f,ms));
 const stop=()=>{timers.forEach(clearTimeout);timers=[];};
-function btn(cls,text,fn){const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;b.onclick=fn;board.appendChild(b);return b;}
+function btn(cls,text,fn){const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;b.onclick=fn;if(cls.includes('retry'))game.insertBefore(b,quit);else board.appendChild(b);return b;}
 function screen(cls,title,note){
-  stop();inMenu=cls==='menu';game.classList.remove('talking');board.className='board '+cls;board.innerHTML='';
+  stop();inMenu=cls==='menu';game.querySelectorAll(':scope>.retry').forEach(e=>e.remove());game.classList.remove('talking');board.className='board '+cls;board.innerHTML='';
   gh.textContent=title;gp.textContent=note;
   quit.textContent=inMenu?tr('逃げる','Run away'):tr('ゲーム一覧へ','All games');
 }
