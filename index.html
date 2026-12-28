@@ -58,7 +58,7 @@ main{padding-top:calc(32px + env(safe-area-inset-top))}
 </main>
 <div class="veil"></div>
 <script>
-const lines=["閉じないでください。","まだ見ていますよ。","売り切れたのは、あなたの分です。","キーボードがあなたを見ています。","次の商品は「あなた」です。","チャンネルはそのままで。"];
+const lines=["編集でお困りですか？","魔法のキーボードはいかが？","完璧な作品、お約束します。","まだ完璧じゃないよ？","ご利用の感想は？","★5つ、ください。"];
 let n=0,flooding=false,cursed=false;const msg=document.getElementById('msg');
 function pop(){
   if(flooding)return;
@@ -110,11 +110,11 @@ function blackout(){
   setTimeout(()=>{
     document.querySelectorAll('.pop').forEach(e=>e.remove());
     cursed=true;flooding=false;scrollTo(0,0);
-    const h1=document.querySelector('h1'),text='次に売られるのは\nあなたです';
+    const h1=document.querySelector('h1'),text='完璧じゃなきゃ\nダメだよね？';
     h1.style.whiteSpace='pre-line';h1.style.fontSize='clamp(26px,8.5vw,48px)';
     h1.textContent=text;h1.dataset.t=text;
-    msg.textContent='返品はできません。ずっと見ています。';
-    document.querySelector('.buy').textContent='NOW ON SALE：あなた';
+    msg.textContent='直して。直して。直して。まだ完璧じゃない。';
+    document.querySelector('.buy').textContent='★★★★★で評価してね';
     document.body.classList.add('cursed');
     setTimeout(()=>{veil.classList.remove('on');snow();setInterval(snow,2200);},900);
   },1400);
