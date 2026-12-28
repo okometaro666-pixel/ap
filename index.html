@@ -32,10 +32,6 @@ p{font-size:16px;line-height:1.9;min-height:3.8em}
 </style>
 <style>
 .tv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;clip-path:polygon(45.3% 15.4%,72.1% 9.2%,72.4% 27.2%,48.5% 32.5%)}
-.end{position:fixed;inset:0;z-index:15;background:#000;display:none;flex-direction:column;justify-content:center;align-items:center;gap:24px;padding:24px;text-align:center}
-.end.on{display:flex}
-.end b{font:400 clamp(24px,8vw,44px)/1.6 'Dela Gothic One',sans-serif;text-shadow:3px 0 var(--p),-3px 0 var(--p)}
-.end button{font:inherit;font-size:18px;padding:12px 24px;background:none;color:var(--g);border:2px solid var(--g);cursor:pointer}
 </style>
 <main>
   <div class="art">
@@ -47,7 +43,6 @@ p{font-size:16px;line-height:1.9;min-height:3.8em}
   <button class="buy">SOLD OUT</button>
   <p id="msg" aria-live="polite">ごく普通のキーボードです。<br>本当に、ごく普通の。</p>
 </main>
-<div class="end" role="dialog" aria-modal="true"><b></b><button hidden>電源を入れ直す</button></div>
 <script>
 const lines=["閉じないでください。","まだ見ていますよ。","売り切れたのは、あなたの分です。","キーボードがあなたを見ています。","次の商品は「あなた」です。","チャンネルはそのままで。"];
 let n=0;const msg=document.getElementById('msg');
@@ -55,7 +50,7 @@ function pop(){
   const d=document.createElement('section');d.className='pop';
   d.innerHTML='<div><span>広告</span><button aria-label="閉じる">×</button></div><strong></strong>';
   d.querySelector('strong').textContent=lines[n%lines.length];
-  type(lines[n%lines.length]);n++;
+  msg.textContent=lines[n%lines.length];n++;
   document.body.appendChild(d);
   d.style.left=Math.random()*Math.max(0,innerWidth-d.offsetWidth-10)+'px';
   d.style.top=Math.random()*Math.max(0,innerHeight-d.offsetHeight-10)+'px';
@@ -67,53 +62,19 @@ function pop(){
 }
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const tv=document.querySelector('.tv'),c=tv.getContext('2d');
-let ac;
-function noise(sec){
-  try{
-    ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
-    const b=ac.createBuffer(1,ac.sampleRate*sec,ac.sampleRate),a=b.getChannelData(0);
-    for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*.06;
-    const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start();
-  }catch(e){}
-}
 function snow(){
   if(calm)return;
-  const d=c.createImageData(90,120);
-  for(let i=0;i<d.data.length;i+=4){const v=Math.random()*200;d.data.set([v*.6,v,v*.6,255],i);}
-  c.putImageData(d,0,0);tv.style.opacity=.85;
-  let k=0;const t=setInterval(()=>{c.drawImage(tv,0,(Math.random()*120|0)-60);if(++k>6){clearInterval(t);tv.style.opacity=0;}},70);
+  let k=0;tv.style.opacity=.9;
+  const t=setInterval(()=>{
+    const d=c.createImageData(90,120);
+    for(let i=0;i<d.data.length;i+=4){const v=Math.random()*200;d.data.set([v*.6,v,v*.6,255],i);}
+    c.putImageData(d,0,0);
+    if(++k>8){clearInterval(t);tv.style.opacity=0;}
+  },70);
 }
-setInterval(snow,7000);
-
-let timer;
-function type(text){
-  clearInterval(timer);msg.textContent='';let i=0;
-  timer=setInterval(()=>{msg.textContent=text.slice(0,++i);if(i>=text.length)clearInterval(timer);},90);
-}
-const title=document.title;
-let left=false;
-document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){left=true;document.title='どこへ行くの？';}
-  else if(left){document.title=title;type('おかえりなさい。待っていました。');snow();}
-});
-let idle;
-function wait(){clearTimeout(idle);idle=setTimeout(()=>{type('…………ねえ、そこにいるんでしょう？');snow();},12000);}
-['pointerdown','scroll','keydown'].forEach(e=>addEventListener(e,wait,{passive:true}));wait();
-
-const end=document.querySelector('.end'),say=end.querySelector('b'),again=end.querySelector('button');
-function order(){
-  noise(.5);end.classList.add('on');again.hidden=true;
-  let p=0;const t=setInterval(()=>{
-    p+=p<90?7:1;say.textContent='あなたを梱包しています\n'+Math.min(p,100)+'%';say.style.whiteSpace='pre-line';
-    if(p>=100){clearInterval(t);setTimeout(()=>{noise(1);say.textContent='ご出品\nありがとうございます';again.hidden=false;again.focus();},900);}
-  },180);
-}
-again.onclick=()=>{
-  end.classList.remove('on');document.querySelectorAll('.pop').forEach(e=>e.remove());n=0;
-  document.querySelector('h1').innerHTML='あなたは<br>売り切れました';snow();
-};
-document.querySelector('.x').onclick=()=>{noise(.25);snow();pop();};
-document.querySelector('.buy').onclick=order;
+(function loop(){setTimeout(()=>{snow();loop();},3000+Math.random()*5000);})();
+document.querySelector('.x').onclick=()=>{snow();pop();};
+document.querySelector('.buy').onclick=pop;
 </script>
 </body>
 </html>
