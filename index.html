@@ -70,6 +70,12 @@ main .buy{margin-top:12px}
 .board .star{position:fixed;top:-40px;font-style:normal;pointer-events:none;animation:fall 3.5s linear infinite}
 @keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
 .game p{white-space:pre-line}
+.board.menu{gap:10px}
+.board.menu .item{padding:11px;font-size:18px}
+.board.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(86vw,320px,38vh)}
+.board .card{aspect-ratio:1;font-size:30px;background:var(--p);color:var(--g);border:2px solid var(--g);border-radius:8px;cursor:pointer}
+.board .card.open{background:#14201a}
+.board .catch{position:absolute;width:20%;aspect-ratio:1;font-size:48px;line-height:1;background:none;border:0;color:var(--g);cursor:pointer;transition:left .25s,top .25s}
 .board.done{gap:0}
 .board .piece{border:0;padding:0;background-size:300% 300%;cursor:pointer}
 .board .piece.sel{outline:3px solid #fff;outline-offset:-3px;filter:brightness(1.4)}
@@ -174,10 +180,10 @@ function screen(cls,title,note){
 function retry(fn){btn('item retry',tr('もう一回','Again'),fn);}
 function menu(){
   screen('menu',tr('どれで遊ぶ？','Pick a game'),tr('全部、完璧にしてね。','Be perfect at all of them.'));
-  [['puzzle',tr('広告を直せ','Fix the ad'),puzzle],['close',tr('広告を消せ','Close the ads'),closer],['keys',tr('打鍵を覚えろ','Copy the keys'),keys]]
+  [['puzzle',tr('広告を直せ','Fix the ad'),puzzle],['close',tr('広告を消せ','Close the ads'),closer],['keys',tr('打鍵を覚えろ','Copy the keys'),keys],['pairs',tr('ペアをそろえろ','Find the pairs'),pairs],['stars',tr('星を集めろ','Catch the stars'),stars]]
     .forEach(([id,t,f])=>btn('item',(cleared.has(id)?'✓ ':'')+t,f));
-  gp.textContent=tr('3つ全部クリアしてね（'+cleared.size+'/3）','Clear all three ('+cleared.size+'/3)');
-  if(cleared.size===3)btn('item',tr('★ お祝いをもう一度見る','★ See the celebration'),celebrate);
+  gp.textContent=tr('5つ全部クリアしてね（'+cleared.size+'/5）','Clear all five ('+cleared.size+'/5)');
+  if(cleared.size===5)btn('item',tr('★ お祝いをもう一度見る','★ See the celebration'),celebrate);
 }
 function play(){document.querySelectorAll('.pop').forEach(e=>e.remove());game.classList.add('on');menu();}
 quit.onclick=()=>{if(!inMenu){menu();return;}stop();game.classList.remove('on');snow();};
@@ -256,9 +262,49 @@ function keys(){
   next();
 }
 
+function pairs(){
+  const deck=['📺','⌨️','🧩','★','🎀','👁️'].flatMap(x=>[x,x]).sort(()=>Math.random()-.5);
+  let first=null,busy=false,found=0;
+  screen('cards',tr('ペアをそろえて','Find the pairs'),tr('2枚ずつめくってね。','Flip two at a time.'));
+  deck.forEach(sym=>{
+    const b=btn('card','？',()=>{
+      if(busy||b.disabled||b===first)return;
+      b.textContent=sym;b.classList.add('open');
+      if(!first){first=b;return;}
+      const a=first;first=null;
+      if(a.textContent===sym){
+        a.disabled=b.disabled=true;
+        if(++found===6){gh.textContent=tr('★★★★★\nクリア！','★★★★★\nCleared!');gp.textContent=tr('全部そろいました！','All pairs found!');retry(pairs);clearGame('pairs');}
+        return;
+      }
+      busy=true;
+      later(()=>{[a,b].forEach(c=>{c.textContent='？';c.classList.remove('open');});busy=false;},800);
+    });
+    b.dataset.s=sym;
+  });
+}
+
+function stars(){
+  let score=0,left=20;
+  screen('field',tr('星を5つ集めて','Catch 5 stars'),'');
+  const status=()=>gp.textContent=tr('残り'+left+'秒　'+score+'/5個',left+'s left  '+score+'/5');
+  const star=btn('catch','★',()=>{
+    score++;status();move();
+    if(score>=5){stop();star.remove();gh.textContent=tr('★★★★★\nクリア！','★★★★★\nCleared!');gp.textContent=tr('星5つ、ありがとう！','Thanks for the five stars!');retry(stars);clearGame('stars');}
+  });
+  star.setAttribute('aria-label',tr('星','Star'));
+  const move=()=>{star.style.left=Math.random()*80+'%';star.style.top=Math.random()*80+'%';};
+  const hop=()=>later(()=>{move();hop();},1100);
+  const tick=()=>later(()=>{
+    left--;status();
+    if(left<=0){stop();star.remove();gh.textContent=tr('時間切れ','Time is up');gp.textContent=tr('もう一回挑戦してね。','Try again.');retry(stars);}
+    else tick();
+  },1000);
+  status();move();hop();tick();
+}
 function clearGame(id){
   cleared.add(id);
-  if(cleared.size===3)later(celebrate,1800);
+  if(cleared.size===5)later(celebrate,1800);
 }
 function celebrate(){
   screen('party',tr('おめでとう！\n全ゲームクリア！','Congratulations!\nAll games cleared!'),tr('あなたは完璧です。★★★★★\n遊んでくれてありがとう！','You are perfect. ★★★★★\nThank you for playing!'));
