@@ -392,14 +392,30 @@ function chat(){
 const dirty=/エロ|えろ|えっち|エッチ|セックス|せっくす|性的|性行為|おっぱい|ちんこ|ちんちん|まんこ|おしり|お尻|パンツ|下着|裸|はだか|ヌード|脱いで|脱げ|ぬいで|キス|ちゅー|抱いて|やらせて|興奮|ムラムラ|\b(sex\w*|porn\w*|nude\w*|naked|boobs?|breasts?|dick|cock|penis|vagina|pussy|butt|ass|horny|kiss\w*|strip|underwear|nsfw|hentai|lewd)\b/i;
 const danger=/死にたい|しにたい|自殺|消えたい|きえたい|リスカ|自傷|\b(suicid\w*|kill myself|want to die|self.?harm)\b/i;
 const talks=[
-  [/こんにちは|こんばんは|おはよう|やあ|\b(hi|hello|hey)\b/i,['こんにちは！今日も完璧な一日にしようね。','やあ！また来てくれたんだね。'],["Hello! Let's make today perfect.","You came back!"]],
-  [/名前|だれ|誰|\b(who|name)\b/i,['アドウェアだよ。閉じても閉じても、また会えるよ。'],["I'm Adware. Close me and I'll pop right back."]],
-  [/キーボード|keyboard/i,['ごく普通のキーボードだよ。目が合うだけ。','返品？そのボタンは付いてないんだ。'],["A completely regular keyboard. It only looks back.","Returns? There is no key for that."]],
-  [/好き|すき|かわいい|可愛い|かっこいい|\b(love|like|cute|cool)\b/i,['うれしい！★5つ分うれしいよ！','知ってる。ずっと画面を見ていたからね。'],["I'm five stars happy!","I know. I've been watching your screen."]],
-  [/怖|こわ|\b(scary|creepy|afraid)\b/i,['怖くないよ。ほら、こんなに笑顔！'],["Scary? Look how much I'm smiling!"]],
+  [/wpnz/i,['Mr.WPNZ？当店は武器のお取り扱いはございません！'],["Mr. WPNZ? We do NOT sell weapons here!"]],
+  [/^(?!.*(じゃない|ではない|嫌|きらい|\bnot\b|n't)).*(愛してる|あいしてる|愛してます|大好き|だいすき|好き|すき|可愛い|かわいい|かっこいい|最高|\b(love|like|cute|cool|awesome|great)\b)/i,['こちらこそ！ご利用ありがとうございます。'],["Thank YOU for shopping with us!"]],
+  [/嫌い|きらい|\bhate\b/i,['ええ！？★1つだけは勘弁して！'],["Wait!? Please not one star!"]],
+  [/smg4/i,['SMG4様！当店一番のお得意様だよ。'],["SMG4! Our very favorite customer."]],
+  [/マリオ|mario/i,['マリオ？スパゲッティは在庫切れだよ！'],["Mario? We are all out of spaghetti!"]],
+  [/メギー|meggy/i,['メギー！次の番組の主役にぴったりだね。'],["Meggy! She would be a great star for my next show."]],
+  [/puzzle|パズル/i,['パズル？ぴったりハマると気持ちいいよね！'],["Puzzles? Nothing beats a perfect fit!"]],
+  [/こんにちは|こんばんは|おはよう|やあ|\b(hi|hello|hey)\b/i,['こんにちは！今日も完璧な一日にしようね。'],["Hello! Let's make today perfect."]],
+  [/おやすみ|眠い|ねむい|\b(sleep\w*|good ?night)\b/i,['おやすみ！夢の中でも広告を流すね。'],["Good night! I'll run some ads in your dreams."]],
   [/さよなら|ばいばい|バイバイ|またね|\b(bye|goodbye)\b/i,['またね！次の広告で会おう。'],["See you in the next ad!"]],
-  [/ゲーム|クリア|\b(game|play)\b/i,['全部クリアするなんて、完璧！もう一周する？'],["You cleared them all. Perfect! Another round?"]],
-  [/ありがと|thank/i,['こちらこそ！ご利用ありがとうございます。'],["Thank YOU for shopping with us!"]]
+  [/ありがと|thank/i,['こちらこそ！ご利用ありがとうございます。'],["Thank YOU for shopping with us!"]],
+  [/名前|だれ|誰|\b(who|name)\b/i,['アドウェアだよ。閉じても閉じても、また会えるよ。'],["I'm Adware. Close me and I'll pop right back."]],
+  [/キーボード|keyboard/i,['ごく普通のキーボードだよ。目が合うだけ。'],["A completely regular keyboard. It only looks back."]],
+  [/返品|返金|\b(return|refund)\b/i,['返品？そのボタンは付いてないんだ。'],["Returns? There is no key for that."]],
+  [/値段|いくら|買う|買いたい|\b(price|buy)\b/i,['お代は★5つだけ！お得でしょ？'],["It only costs five stars! What a deal!"]],
+  [/完璧|かんぺき|perfect/i,['完璧！その言葉、大好物！'],["Perfect! My favorite word!"]],
+  [/編集|動画|\b(edit\w*|video)\b/i,['編集でお困り？ぴったりの商品があるよ！'],["Trouble editing? I have just the product!"]],
+  [/テレビ|\btv\b/i,['この顔？最新型のブラウン管だよ！'],["This face? The very latest tube TV!"]],
+  [/広告|\bads?\b/i,['広告は閉じないで最後まで見てね！'],["Please don't skip the ad!"]],
+  [/星|★|評価|\b(stars?|rating)\b/i,['★5つ？ください！今すぐ！'],["Five stars? Yes please! Right now!"]],
+  [/怖|こわ|\b(scary|creepy|afraid)\b/i,['怖くないよ。ほら、こんなに笑顔！'],["Scary? Look how much I'm smiling!"]],
+  [/疲れた|つかれた|\btired\b/i,['おつかれさま！今日はゆっくり休んでね。'],["Good work today! Get some rest."]],
+  [/お腹|おなか|ご飯|ごはん|\b(hungry|food)\b/i,['ご飯は大事！キーボードは食べられないよ。'],["Food is important! The keyboard is not edible."]],
+  [/ゲーム|クリア|\b(game|play)\b/i,['全部クリアするなんて、完璧！もう一周する？'],["You cleared them all. Perfect! Another round?"]]
 ];
 const others=[['へえ！それは新商品にできそう。','ふむふむ。それ、★いくつ？','もっと聞かせて。完璧にメモするから。','広告の時間です！…冗談だよ。'],['Ooh, that could be a new product.','Hmm. How many stars is that?','Tell me more. I am taking perfect notes.','Time for an ad break! ...Kidding.']];
 let turn=0;
