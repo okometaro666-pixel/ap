@@ -60,6 +60,7 @@ main .buy{margin-top:12px}
 .board button{font-family:inherit;touch-action:manipulation}
 .board .item{font-size:20px;padding:16px;background:var(--g);color:var(--k);border:0;box-shadow:5px 5px 0 var(--p);cursor:pointer}
 .board .retry{display:block;width:100%;grid-column:1/-1}
+.board.party .retry{font-size:16px;margin-top:8px;padding:14px 4px}
 .board.field{position:relative;height:44vh;border:2px solid var(--p)}
 .board .ad{position:absolute;width:30%;height:14%;background:var(--p);color:var(--g);border:2px solid var(--g);font-size:16px;cursor:pointer}
 .board.pad{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
@@ -70,6 +71,18 @@ main .buy{margin-top:12px}
 .board .star{position:fixed;top:-40px;font-style:normal;pointer-events:none;animation:fall 3.5s linear infinite}
 @keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
 .game p{white-space:pre-line}
+.board.party .prize{animation:arrive 1.6s ease-out both}
+@keyframes arrive{from{transform:scale(.1) rotate(-200deg);opacity:0}}
+.board .star.burst{left:50%;top:45%;animation:burst 1.8s ease-out both}
+@keyframes burst{to{transform:translate(var(--x),var(--y)) rotate(540deg);opacity:0}}
+.game.talking{justify-content:flex-start;padding-top:calc(16px + env(safe-area-inset-top));overflow-y:auto}
+.log{height:42vh;height:42svh;overflow-y:auto;border:2px solid var(--p);padding:10px;text-align:left;margin-bottom:8px}
+.log p{width:fit-content;max-width:85%;margin:0 0 8px;padding:8px 12px;border-radius:8px;line-height:1.6}
+.log .bot{background:var(--p);color:#fff}
+.log .me{margin-left:auto;background:var(--g);color:var(--k)}
+.board.chat form{display:flex;gap:6px}
+.board.chat input{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px;background:#000;color:var(--g);border:2px solid var(--g)}
+.board.chat form button{padding:0 16px;background:var(--g);color:var(--k);border:0}
 .board.menu{gap:10px}
 .board.menu .item{padding:11px;font-size:18px}
 .board.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(86vw,320px,38vh)}
@@ -173,7 +186,7 @@ const later=(f,ms)=>timers.push(setTimeout(f,ms));
 const stop=()=>{timers.forEach(clearTimeout);timers=[];};
 function btn(cls,text,fn){const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;b.onclick=fn;board.appendChild(b);return b;}
 function screen(cls,title,note){
-  stop();inMenu=cls==='menu';board.className='board '+cls;board.innerHTML='';
+  stop();inMenu=cls==='menu';game.classList.remove('talking');board.className='board '+cls;board.innerHTML='';
   gh.textContent=title;gp.textContent=note;
   quit.textContent=inMenu?tr('逃げる','Run away'):tr('ゲーム一覧へ','All games');
 }
@@ -290,11 +303,13 @@ function pairs(){
   });
 }
 
-function stars(){
+function stars(level){
+  level=typeof level==='number'?level:1;
   let score=0,left=20,last=performance.now();
-  screen('field',tr('星を5つ捕まえて','Catch all 5 stars'),'');
+  screen('field',tr('星を5つ捕まえて（レベル'+level+'/3）','Catch 5 stars (Level '+level+'/3)'),'');
   const status=()=>gp.textContent=tr('残り'+left+'秒　捕まえた '+score+'/5','Time '+left+'s  Caught '+score+'/5');
-  const flock=[14,22,31,42,56].map((speed,i)=>{
+  const flock=[14,22,31,42,56].map((base,i)=>{
+    const speed=base*[1,2.5,4.5][level-1];
     const s={x:Math.random()*80,y:Math.random()*80,a:Math.random()*Math.PI*2};
     s.vx=Math.cos(s.a)*speed;s.vy=Math.sin(s.a)*speed;
     s.el=btn('catch','★',()=>{});
@@ -304,7 +319,15 @@ function stars(){
     const grab=()=>{
       if(s.got||left<=0)return;
       s.got=true;s.el.remove();score++;status();
-      if(score===5){stop();gh.textContent=tr('★★★★★\nクリア！','★★★★★\nCleared!');gp.textContent=tr('全部捕まえました！','You caught them all!');retry(stars);clearGame('stars');}
+      if(score<5)return;
+      stop();
+      if(level<3){
+        gh.textContent=tr('レベル'+level+'\nクリア！','Level '+level+'\ncleared!');gp.textContent=tr('次はもっと速いよ。','The next ones are faster.');
+        btn('item retry',tr('レベル'+(level+1)+'へ','Level '+(level+1)),()=>stars(level+1));
+      }else{
+        gh.textContent=tr('★★★★★\n全レベルクリア！','★★★★★\nAll levels cleared!');gp.textContent=tr('速すぎる星も、全部捕まえました！','You caught even the fastest stars!');
+        btn('item retry',tr('最初から','Start over'),()=>stars(1));clearGame('stars');
+      }
     };
     s.el.onpointerdown=grab;
     s.el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();grab();}};
@@ -321,25 +344,72 @@ function stars(){
   };
   const tick=()=>later(()=>{
     left--;status();
-    if(left<=0){stop();flock.forEach(s=>s.el.remove());gh.textContent=tr('時間切れ','Time is up');gp.textContent=tr('もう一回挑戦してね。','Try again.');retry(stars);}
+    if(left<=0){stop();flock.forEach(s=>s.el.remove());gh.textContent=tr('時間切れ','Time is up');gp.textContent=tr('もう一回挑戦してね。','Try again.');retry(()=>stars(level));}
     else tick();
   },1000);
-  status();move();timers.push(setInterval(move,30));tick();
+  status();move();timers.push(setInterval(move,16));tick();
 }
 function clearGame(id){
   cleared.add(id);
   if(cleared.size===5)later(celebrate,1800);
 }
 function celebrate(){
-  screen('party',tr('おめでとう！\n全ゲームクリア！','Congratulations!\nAll games cleared!'),tr('あなたは完璧です。★★★★★\n遊んでくれてありがとう！','You are perfect. ★★★★★\nThank you for playing!'));
+  screen('party',tr('放送開始','ON AIR'),'');
   const img=btn('prize','',()=>{});
   img.style.backgroundImage=art();img.setAttribute('aria-label',tr('ごほうびのイラスト','Prize artwork'));
-  for(let i=0;i<30;i++){
-    const s=document.createElement('i');s.className='star';s.textContent='★';
-    s.style.left=Math.random()*100+'%';s.style.animationDelay=Math.random()*3+'s';
-    s.style.fontSize=14+Math.random()*22+'px';s.style.color=i%2?'#8ad07f':'#b46cff';
-    board.appendChild(s);
-  }
+  const rain=(n,burst)=>{
+    for(let i=0;i<n;i++){
+      const s=document.createElement('i');s.className=burst?'star burst':'star';s.textContent=['★','★','🧩','📺','⌨️','🎀'][i%6];
+      s.style.fontSize=14+Math.random()*24+'px';s.style.color=i%2?'#8ad07f':'#b46cff';
+      if(burst){const a=Math.random()*6.28,r=30+Math.random()*50;s.style.setProperty('--x',Math.cos(a)*r+'vw');s.style.setProperty('--y',Math.sin(a)*r+'vh');}
+      else{s.style.left=Math.random()*100+'%';s.style.animationDelay=Math.random()*3+'s';}
+      board.appendChild(s);
+    }
+  };
+  later(()=>{gh.textContent=tr('おめでとう！\n全ゲームクリア！','Congratulations!\nAll games cleared!');rain(40,true);snow();},1200);
+  later(()=>{gp.textContent='★';rain(36,false);},2400);
+  [2,3,4,5].forEach((n,i)=>later(()=>{gp.textContent='★'.repeat(n);},2700+i*300));
+  later(()=>{
+    gp.textContent=tr('★★★★★\nあなたは「完璧なお客様」に認定されました！','★★★★★\nYou are certified as the Perfect Customer!');
+    rain(30,true);btn('item retry',tr('📺 アドウェアとお話しする','📺 Talk with Adware'),chat);
+  },4200);
+}
+function chat(){
+  screen('chat',tr('アドウェアとお話し','Talk with Adware'),'');
+  game.classList.add('talking');
+  const log=document.createElement('div');log.className='log';log.setAttribute('aria-live','polite');
+  const form=document.createElement('form'),input=document.createElement('input'),send=document.createElement('button');
+  input.maxLength=80;input.placeholder=tr('話しかけてね','Say something');input.setAttribute('aria-label',input.placeholder);input.autocomplete='off';
+  send.textContent=tr('送信','Send');form.append(input,send);board.append(log,form);
+  const say=(text,who)=>{const m=document.createElement('p');m.className=who;m.textContent=text;log.appendChild(m);log.scrollTop=log.scrollHeight;};
+  say(tr('やあ！完璧なお客様！何でも聞いて！','Hello, Perfect Customer! Ask me anything!'),'bot');
+  form.onsubmit=e=>{
+    e.preventDefault();const t=input.value.trim();if(!t)return;
+    input.value='';say(t,'me');later(()=>say(answer(t),'bot'),600);
+  };
+}
+const dirty=/エロ|えろ|えっち|エッチ|セックス|せっくす|性的|性行為|おっぱい|ちんこ|ちんちん|まんこ|おしり|お尻|パンツ|下着|裸|はだか|ヌード|脱いで|脱げ|ぬいで|キス|ちゅー|抱いて|やらせて|興奮|ムラムラ|\b(sex\w*|porn\w*|nude\w*|naked|boobs?|breasts?|dick|cock|penis|vagina|pussy|butt|ass|horny|kiss\w*|strip|underwear|nsfw|hentai|lewd)\b/i;
+const danger=/死にたい|しにたい|自殺|消えたい|きえたい|リスカ|自傷|\b(suicid\w*|kill myself|want to die|self.?harm)\b/i;
+const talks=[
+  [/こんにちは|こんばんは|おはよう|やあ|\b(hi|hello|hey)\b/i,['こんにちは！今日も完璧な一日にしようね。','やあ！また来てくれたんだね。'],["Hello! Let's make today perfect.","You came back!"]],
+  [/名前|だれ|誰|\b(who|name)\b/i,['アドウェアだよ。閉じても閉じても、また会えるよ。'],["I'm Adware. Close me and I'll pop right back."]],
+  [/キーボード|keyboard/i,['ごく普通のキーボードだよ。目が合うだけ。','返品？そのボタンは付いてないんだ。'],["A completely regular keyboard. It only looks back.","Returns? There is no key for that."]],
+  [/好き|すき|かわいい|可愛い|かっこいい|\b(love|like|cute|cool)\b/i,['うれしい！★5つ分うれしいよ！','知ってる。ずっと画面を見ていたからね。'],["I'm five stars happy!","I know. I've been watching your screen."]],
+  [/怖|こわ|\b(scary|creepy|afraid)\b/i,['怖くないよ。ほら、こんなに笑顔！'],["Scary? Look how much I'm smiling!"]],
+  [/さよなら|ばいばい|バイバイ|またね|\b(bye|goodbye)\b/i,['またね！次の広告で会おう。'],["See you in the next ad!"]],
+  [/ゲーム|クリア|\b(game|play)\b/i,['全部クリアするなんて、完璧！もう一周する？'],["You cleared them all. Perfect! Another round?"]],
+  [/ありがと|thank/i,['こちらこそ！ご利用ありがとうございます。'],["Thank YOU for shopping with us!"]]
+];
+const others=[['へえ！それは新商品にできそう。','ふむふむ。それ、★いくつ？','もっと聞かせて。完璧にメモするから。','広告の時間です！…冗談だよ。'],['Ooh, that could be a new product.','Hmm. How many stars is that?','Tell me more. I am taking perfect notes.','Time for an ad break! ...Kidding.']];
+let turn=0;
+function answer(t){
+  const s=t.normalize('NFKC');
+  if(danger.test(s))return tr('（ゲームを中断して伝えます）つらい気持ちがあるなら、一人で抱えないでね。身近な大人や、よりそいホットライン 0120-279-338（24時間・無料）に話せます。危ないときは119へ。','(Stepping out of the game.) You do not have to carry this alone. Please talk to someone you trust or find a free helpline at findahelpline.com. If you are in danger, call emergency services.');
+  if(dirty.test(s))return '…';
+  turn++;
+  const hit=talks.find(x=>x[0].test(s));
+  const list=hit?hit[ja?1:2]:others[ja?0:1];
+  return list[turn%list.length];
 }
 document.querySelector('.x').onclick=()=>{snow();pop();};
 document.querySelector('.buy').onclick=()=>cursed?play():pop();
