@@ -65,7 +65,11 @@ main .buy{margin-top:12px}
 .board.pad{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .board .key{font-size:32px;padding:28px 0;background:var(--p);color:var(--g);border:3px solid var(--g);border-radius:8px;cursor:pointer}
 .board .key.lit{background:var(--g);color:var(--k)}
-.board .face{display:block;width:100%;aspect-ratio:1;border:6px solid var(--g);border-radius:16px;background:#14201a;background-size:300% auto;background-position:63% 12%;cursor:pointer}
+.board.party{position:relative;width:min(80vw,300px,36vh)}
+.board .prize{display:block;width:100%;aspect-ratio:3/4;border:4px solid var(--g);background-size:cover;box-shadow:0 0 40px var(--p)}
+.board .star{position:fixed;top:-40px;font-style:normal;pointer-events:none;animation:fall 3.5s linear infinite}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+.game p{white-space:pre-line}
 .board.done{gap:0}
 .board .piece{border:0;padding:0;background-size:300% 300%;cursor:pointer}
 .board .piece.sel{outline:3px solid #fff;outline-offset:-3px;filter:brightness(1.4)}
@@ -158,6 +162,7 @@ function blackout(){
 const game=document.querySelector('.game'),board=game.querySelector('.board'),gh=game.querySelector('h2'),gp=game.querySelector('p'),quit=game.querySelector('.quit');
 const art=()=>'url("'+document.querySelector('.art img').src+'")';
 let timers=[],inMenu=true;
+const cleared=new Set();
 const later=(f,ms)=>timers.push(setTimeout(f,ms));
 const stop=()=>{timers.forEach(clearTimeout);timers=[];};
 function btn(cls,text,fn){const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;b.onclick=fn;board.appendChild(b);return b;}
@@ -169,8 +174,10 @@ function screen(cls,title,note){
 function retry(fn){btn('item retry',tr('もう一回','Again'),fn);}
 function menu(){
   screen('menu',tr('どれで遊ぶ？','Pick a game'),tr('全部、完璧にしてね。','Be perfect at all of them.'));
-  [[tr('広告を直せ','Fix the ad'),puzzle],[tr('広告を消せ','Close the ads'),closer],[tr('打鍵を覚えろ','Copy the keys'),keys],[tr('目が合ったら押せ','Meet my eyes'),eyes]]
-    .forEach(([t,f])=>btn('item',t,f));
+  [['puzzle',tr('広告を直せ','Fix the ad'),puzzle],['close',tr('広告を消せ','Close the ads'),closer],['keys',tr('打鍵を覚えろ','Copy the keys'),keys]]
+    .forEach(([id,t,f])=>btn('item',(cleared.has(id)?'✓ ':'')+t,f));
+  gp.textContent=tr('3つ全部クリアしてね（'+cleared.size+'/3）','Clear all three ('+cleared.size+'/3)');
+  if(cleared.size===3)btn('item',tr('★ お祝いをもう一度見る','★ See the celebration'),celebrate);
 }
 function play(){document.querySelectorAll('.pop').forEach(e=>e.remove());game.classList.add('on');menu();}
 quit.onclick=()=>{if(!inMenu){menu();return;}stop();game.classList.remove('on');snow();};
@@ -199,7 +206,8 @@ function puzzle(){
     if(solved){
       board.classList.add('done');
       gh.textContent=tr('★★★★★\n完璧です！','★★★★★\nPerfect!');
-      gp.textContent=tr(moves+'手で完成。もうあなたを手放しません。','Solved in '+moves+' moves. I am never letting you go.');
+      gp.textContent=tr(moves+'手でクリア！','Cleared in '+moves+' moves!');
+      clearGame('puzzle');
     }else if(moves&&moves%3===0)gp.textContent=taunts[(moves/3-1)%taunts.length];
   };
   draw();
@@ -219,8 +227,8 @@ function closer(){
   };
   const end=win=>{
     stop();board.innerHTML='';
-    gh.textContent=win?tr('全部消えた…\nと思った？','All gone...\nOr are they?'):tr('時間切れ\nあなたが広告になります','Time is up\nNow you are the ad');
-    retry(closer);
+    gh.textContent=win?tr('★★★★★\nクリア！','★★★★★\nCleared!'):tr('時間切れ\nあなたが広告になります','Time is up\nNow you are the ad');
+    retry(closer);if(win){gp.textContent=tr('広告を全部消せました！','You closed every ad!');clearGame('close');}
   };
   const tick=()=>later(()=>{left--;status();if(left<=0)end(false);else tick();},1000);
   status();spawn();spawn();tick();
@@ -242,31 +250,26 @@ function keys(){
     if(i!==seq[pos]){ready=false;gh.textContent=tr('打ち間違い\n完璧じゃないね','Typo.\nNot perfect.');retry(keys);snow();return;}
     if(++pos<seq.length)return;
     ready=false;
-    if(seq.length>=5){gh.textContent=tr('★★★★★\nその指、ください','★★★★★\nMay I keep your fingers?');retry(keys);}
+    if(seq.length>=5){gh.textContent=tr('★★★★★\nクリア！','★★★★★\nCleared!');gp.textContent=tr('完璧な打鍵です！','Perfect typing!');retry(keys);clearGame('keys');}
     else later(next,500);
   };
   next();
 }
 
-function eyes(){
-  let round=0,total=0,shown=0;
-  screen('stare',tr('目が合ったら押して','Tap when I look at you'),'');
-  const face=btn('face','',()=>{
-    if(face.disabled)return;
-    if(!shown){stop();gp.textContent=tr('まだ見ていないのに。','I was not looking yet.');wait();return;}
-    const ms=Math.round(performance.now()-shown);total+=ms;round++;face.style.backgroundImage='';shown=0;
-    if(round<3){gp.textContent=ms+' ms';wait();return;}
-    face.disabled=true;
-    const avg=Math.round(total/3);
-    gh.textContent=avg<450?tr('★★★★★\nずっと見ていたのね','★★★★★\nYou were watching too'):tr('遅い\nもう後ろにいます','Too slow.\nI am behind you.');
-    gp.textContent=tr('平均 '+avg+' ms','Average '+avg+' ms');retry(eyes);
-  });
-  face.setAttribute('aria-label',tr('テレビの画面','TV screen'));
-  const wait=()=>{
-    shown=0;face.style.backgroundImage='';
-    later(()=>{face.style.backgroundImage=art();shown=performance.now();},1500+Math.random()*3000);
-  };
-  wait();
+function clearGame(id){
+  cleared.add(id);
+  if(cleared.size===3)later(celebrate,1800);
+}
+function celebrate(){
+  screen('party',tr('おめでとう！\n全ゲームクリア！','Congratulations!\nAll games cleared!'),tr('あなたは完璧です。★★★★★\n遊んでくれてありがとう！','You are perfect. ★★★★★\nThank you for playing!'));
+  const img=btn('prize','',()=>{});
+  img.style.backgroundImage=art();img.setAttribute('aria-label',tr('ごほうびのイラスト','Prize artwork'));
+  for(let i=0;i<30;i++){
+    const s=document.createElement('i');s.className='star';s.textContent='★';
+    s.style.left=Math.random()*100+'%';s.style.animationDelay=Math.random()*3+'s';
+    s.style.fontSize=14+Math.random()*22+'px';s.style.color=i%2?'#8ad07f':'#b46cff';
+    board.appendChild(s);
+  }
 }
 document.querySelector('.x').onclick=()=>{snow();pop();};
 document.querySelector('.buy').onclick=()=>cursed?play():pop();
